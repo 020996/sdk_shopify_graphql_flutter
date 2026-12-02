@@ -5,6 +5,7 @@ import 'package:shopify_flutter/graphql_operations/storefront/queries/get_all_co
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_all_products_from_collection_by_id.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_all_products_on_query.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_collection_filters.dart';
+import 'package:shopify_flutter/graphql_operations/storefront/queries/get_collection_id_by_handle.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_collections_by_ids.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_product_by_handle.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_product_recommendations.dart';
@@ -452,6 +453,19 @@ class ShopifyStore with ShopifyError {
       cursor = productList.isNotEmpty ? productList.last.cursor : '';
     } while (collection.products.hasNextPage == true);
     return productList;
+  }
+
+  /// Returns the id (GID) of the collection with [handle], or null when no
+  /// collection has that handle.
+  Future<String?> getCollectionIdByHandle(String handle) async {
+    final WatchQueryOptions _options = WatchQueryOptions(
+      document: gql(getCollectionIdByHandleQuery),
+      variables: {'handle': handle},
+      fetchPolicy: ShopifyConfig.fetchPolicy,
+    );
+    final QueryResult result = await _graphQLClient!.query(_options);
+    checkForError(result);
+    return result.data?['collection']?['id'] as String?;
   }
 
   /// Returns the available product [ProductFilter]s (facets) of a collection.
