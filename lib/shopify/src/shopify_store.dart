@@ -7,8 +7,10 @@ import 'package:shopify_flutter/graphql_operations/storefront/queries/get_all_pr
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_collection_filters.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_collection_id_by_handle.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_collections_by_ids.dart';
+import 'package:shopify_flutter/graphql_operations/storefront/queries/get_gift_card_product_ids.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_product_by_handle.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_product_recommendations.dart';
+import 'package:shopify_flutter/graphql_operations/storefront/queries/get_product_selling_plans.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_products_by_ids.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_search_filters.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_shop.dart';
@@ -24,6 +26,7 @@ import 'package:shopify_flutter/models/src/predictive_search/predictive_search_r
 import 'package:shopify_flutter/models/src/product/metafield_identifier/metafield_identifier.dart';
 import 'package:shopify_flutter/models/src/product/product.dart';
 import 'package:shopify_flutter/models/src/product/product_filter/product_filter.dart';
+import 'package:shopify_flutter/models/src/product/product_selling_plans/product_selling_plans.dart';
 import 'package:shopify_flutter/models/src/product/products/products.dart';
 import 'package:shopify_flutter/models/src/shop/shop.dart';
 import 'package:graphql_flutter/graphql_flutter.dart';
@@ -466,6 +469,36 @@ class ShopifyStore with ShopifyError {
     final QueryResult result = await _graphQLClient!.query(_options);
     checkForError(result);
     return result.data?['collection']?['id'] as String?;
+  }
+
+  /// Returns the selling plans of the product [id], or null when not found.
+  Future<ProductSellingPlans?> getProductSellingPlans(String id) async {
+    final WatchQueryOptions _options = WatchQueryOptions(
+      document: gql(getProductSellingPlansQuery),
+      variables: {'id': id},
+      fetchPolicy: ShopifyConfig.fetchPolicy,
+    );
+    final QueryResult result = await _graphQLClient!.query(_options);
+    checkForError(result);
+    final product = result.data?['product'];
+    return product is Map
+        ? ProductSellingPlans.fromJson(Map<String, dynamic>.from(product))
+        : null;
+  }
+
+  /// Returns the ids in [idList] that are gift card products.
+  Future<Set<String>> getGiftCardProductIds(List<String> idList) async {
+    final WatchQueryOptions _options = WatchQueryOptions(
+      document: gql(getGiftCardProductIdsQuery),
+      variables: {'ids': idList},
+      fetchPolicy: ShopifyConfig.fetchPolicy,
+    );
+    final QueryResult result = await _graphQLClient!.query(_options);
+    checkForError(result);
+    return {
+      for (final n in result.data?['nodes'] as List? ?? const [])
+        if (n is Map && n['isGiftCard'] == true) '${n['id']}',
+    };
   }
 
   /// Returns the available product [ProductFilter]s (facets) of a collection.
