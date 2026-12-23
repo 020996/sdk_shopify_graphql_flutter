@@ -9,6 +9,7 @@ import 'package:shopify_flutter/graphql_operations/storefront/queries/get_collec
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_collections_by_ids.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_gift_card_product_ids.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_product_by_handle.dart';
+import 'package:shopify_flutter/graphql_operations/storefront/queries/get_product_metafields.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_product_recommendations.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_product_selling_plans.dart';
 import 'package:shopify_flutter/graphql_operations/storefront/queries/get_products_by_ids.dart';
@@ -23,6 +24,7 @@ import 'package:shopify_flutter/graphql_operations/storefront/queries/get_x_prod
 import 'package:shopify_flutter/mixins/src/shopify_error.dart';
 import 'package:shopify_flutter/models/src/collection/collections/collections.dart';
 import 'package:shopify_flutter/models/src/predictive_search/predictive_search_result.dart';
+import 'package:shopify_flutter/models/src/product/metafield/metafield.dart';
 import 'package:shopify_flutter/models/src/product/metafield_identifier/metafield_identifier.dart';
 import 'package:shopify_flutter/models/src/product/product.dart';
 import 'package:shopify_flutter/models/src/product/product_filter/product_filter.dart';
@@ -484,6 +486,28 @@ class ShopifyStore with ShopifyError {
     return product is Map
         ? ProductSellingPlans.fromJson(Map<String, dynamic>.from(product))
         : null;
+  }
+
+  /// Returns product [id]'s metafields for [identifiers]; unset or not
+  /// Storefront-readable ones are left out.
+  Future<List<Metafield>> getProductMetafields(
+    String id,
+    List<MetafieldIdentifier> identifiers,
+  ) async {
+    final WatchQueryOptions _options = WatchQueryOptions(
+      document: gql(getProductMetafieldsQuery),
+      variables: {
+        'id': id,
+        'identifiers': identifiers.map((e) => e.toJson()).toList(),
+      },
+      fetchPolicy: ShopifyConfig.fetchPolicy,
+    );
+    final QueryResult result = await _graphQLClient!.query(_options);
+    checkForError(result);
+    return [
+      for (final m in result.data?['product']?['metafields'] ?? const [])
+        if (m != null) Metafield.fromGraphJson(m),
+    ];
   }
 
   /// Returns the ids in [idList] that are gift card products.
