@@ -483,9 +483,7 @@ class ShopifyStore with ShopifyError {
     final QueryResult result = await _graphQLClient!.query(_options);
     checkForError(result);
     final product = result.data?['product'];
-    return product is Map
-        ? ProductSellingPlans.fromJson(Map<String, dynamic>.from(product))
-        : null;
+    return product == null ? null : ProductSellingPlans.fromJson(product);
   }
 
   /// Returns product [id]'s metafields for [identifiers]; unset or not
@@ -520,8 +518,8 @@ class ShopifyStore with ShopifyError {
     final QueryResult result = await _graphQLClient!.query(_options);
     checkForError(result);
     return {
-      for (final n in result.data?['nodes'] as List? ?? const [])
-        if (n is Map && n['isGiftCard'] == true) '${n['id']}',
+      for (final n in result.data?['nodes'] ?? const [])
+        if (n?['isGiftCard'] == true) n['id'] as String,
     };
   }
 
