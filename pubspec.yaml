@@ -28,6 +28,7 @@ dependencies:
   json_annotation: ^4.9.0
   json_serializable: ^6.9.5
   shared_preferences: ^2.5.3
+  flutter_secure_storage: ^10.0.0
   intl: '>=0.19.0 <0.21.2'
   url_launcher: ^6.1.10
 
