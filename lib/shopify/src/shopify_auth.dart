@@ -16,6 +16,7 @@ import '../../graphql_operations/storefront/mutations/customer_recover.dart';
 import '../../graphql_operations/storefront/mutations/customer_reset_by_url.dart';
 import '../../graphql_operations/storefront/queries/get_customer.dart';
 import '../../shopify_config.dart';
+import 'customer_token_storage.dart';
 
 /// ShopifyAuth class handles the authentication.
 class ShopifyAuth with ShopifyError {
@@ -40,13 +41,12 @@ class ShopifyAuth with ShopifyError {
         _currentCustomerAccessToken[ShopifyConfig.storeUrl]!,
       );
     } else {
-      final _prefs = await SharedPreferences.getInstance();
-      if (_prefs.containsKey(ShopifyConfig.storeUrl!)) {
+      final stored = await CustomerTokenStorage.read(ShopifyConfig.storeUrl!);
+      if (stored != null) {
+        // A sign-in or renew may have finished during the read: keep its token.
         accessTokenWithExpDate = AccessTokenWithExpDate.fromJson(
-          _prefs.getString(ShopifyConfig.storeUrl!)!,
+          _currentCustomerAccessToken[ShopifyConfig.storeUrl] ??= stored,
         );
-        _currentCustomerAccessToken[ShopifyConfig.storeUrl] =
-            accessTokenWithExpDate.toJson();
       }
     }
     return accessTokenWithExpDate;
@@ -349,12 +349,12 @@ class ShopifyAuth with ShopifyError {
       _shopifyUser.remove(ShopifyConfig.storeUrl);
       _currentCustomerAccessToken.remove(ShopifyConfig.storeUrl);
       _prefs.remove(_shopifyKey);
-      _prefs.remove(ShopifyConfig.storeUrl!);
+      await CustomerTokenStorage.remove(ShopifyConfig.storeUrl!);
     } else {
       _shopifyUser[ShopifyConfig.storeUrl] = shopifyUser;
       _currentCustomerAccessToken[ShopifyConfig.storeUrl] =
           accessTokenWithExpDate.toJson();
-      _prefs.setString(
+      await CustomerTokenStorage.write(
           ShopifyConfig.storeUrl!, accessTokenWithExpDate.toJson());
     }
   }
